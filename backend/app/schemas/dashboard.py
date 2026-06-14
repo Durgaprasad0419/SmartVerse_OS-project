@@ -1,0 +1,181 @@
+from datetime import datetime
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+from app.models.dashboard import DashboardSource, DashboardStatus, DashboardType
+
+
+class WidgetLibraryItem(BaseModel):
+    key: str
+    display_name: str
+    category: str
+    compatible_data_types: list[str]
+    default_size: dict
+    supports_control: bool
+    supports_realtime: bool
+
+
+class DashboardCreateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=160)
+    dashboard_type: DashboardType = DashboardType.CUSTOM
+    project_id: UUID | None = None
+    device_id: UUID | None = None
+    is_default: bool = False
+    layout_json: dict = Field(default_factory=dict)
+
+
+class DashboardUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=160)
+    dashboard_type: DashboardType | None = None
+    status: DashboardStatus | None = None
+    is_default: bool | None = None
+    layout_json: dict | None = None
+
+
+class DashboardResponse(BaseModel):
+    id: UUID
+    organization_id: UUID
+    project_id: UUID | None
+    device_id: UUID | None
+    name: str
+    dashboard_type: DashboardType
+    source: DashboardSource
+    status: DashboardStatus
+    is_default: bool
+    layout_json: dict
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class DashboardPageCreateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=160)
+    slug: str = Field(min_length=2, max_length=100, pattern=r"^[a-z0-9][a-z0-9-]*[a-z0-9]$")
+    position: int = Field(default=0, ge=0)
+    layout_json: dict = Field(default_factory=dict)
+
+
+class DashboardPageUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=160)
+    slug: str | None = Field(default=None, min_length=2, max_length=100, pattern=r"^[a-z0-9][a-z0-9-]*[a-z0-9]$")
+    position: int | None = Field(default=None, ge=0)
+    layout_json: dict | None = None
+
+
+class DashboardPageResponse(BaseModel):
+    id: UUID
+    dashboard_id: UUID
+    name: str
+    slug: str
+    position: int
+    layout_json: dict
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class DashboardWidgetCreateRequest(BaseModel):
+    widget_type: str = Field(min_length=2, max_length=80)
+    title: str = Field(min_length=1, max_length=160)
+    device_id: UUID | None = None
+    gpio_configuration_id: UUID | None = None
+    position: int = Field(default=0, ge=0)
+    x: int = Field(default=0, ge=0)
+    y: int = Field(default=0, ge=0)
+    width: int = Field(default=4, ge=1, le=24)
+    height: int = Field(default=3, ge=1, le=24)
+    data_source_json: dict = Field(default_factory=dict)
+    visualization_rules_json: dict = Field(default_factory=dict)
+
+
+class DashboardWidgetUpdateRequest(BaseModel):
+    widget_type: str | None = Field(default=None, min_length=2, max_length=80)
+    title: str | None = Field(default=None, min_length=1, max_length=160)
+    position: int | None = Field(default=None, ge=0)
+    x: int | None = Field(default=None, ge=0)
+    y: int | None = Field(default=None, ge=0)
+    width: int | None = Field(default=None, ge=1, le=24)
+    height: int | None = Field(default=None, ge=1, le=24)
+    data_source_json: dict | None = None
+    visualization_rules_json: dict | None = None
+
+
+class DashboardWidgetResponse(BaseModel):
+    id: UUID
+    page_id: UUID
+    device_id: UUID | None
+    gpio_configuration_id: UUID | None
+    widget_type: str
+    title: str
+    position: int
+    x: int
+    y: int
+    width: int
+    height: int
+    data_source_json: dict
+    visualization_rules_json: dict
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class WidgetSettingPutRequest(BaseModel):
+    key: str = Field(min_length=1, max_length=120)
+    value_json: dict = Field(default_factory=dict)
+
+
+class WidgetSettingResponse(BaseModel):
+    id: UUID
+    widget_id: UUID
+    key: str
+    value_json: dict
+
+    model_config = {"from_attributes": True}
+
+
+class DashboardTemplateCreateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=160)
+    dashboard_type: DashboardType
+    description: str | None = Field(default=None, max_length=500)
+    template_schema_json: dict = Field(default_factory=dict)
+    enabled: bool = True
+
+
+class DashboardTemplateUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=160)
+    dashboard_type: DashboardType | None = None
+    description: str | None = Field(default=None, max_length=500)
+    template_schema_json: dict | None = None
+    enabled: bool | None = None
+
+
+class DashboardTemplateResponse(BaseModel):
+    id: UUID
+    name: str
+    dashboard_type: DashboardType
+    description: str | None
+    template_schema_json: dict
+    enabled: bool
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class AutoGenerateDashboardRequest(BaseModel):
+    name: str | None = Field(default=None, max_length=160)
+    dashboard_type: DashboardType | None = None
+    overwrite_existing: bool = False
+
+
+class DashboardDetailResponse(DashboardResponse):
+    pages: list[DashboardPageResponse] = Field(default_factory=list)
+
+
+class DashboardSchemaDocument(BaseModel):
+    dashboard: DashboardResponse
+    pages: list[dict]
